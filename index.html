@@ -197,6 +197,17 @@ body.busy{cursor:progress}
 .sk-chip .dk-top{align-items:flex-start;font-size:.98rem;line-height:1.25;min-height:2.5em}
 .sk-chip .dk-stats{grid-template-columns:1fr;gap:4px}
 .sk-chip .dk-badge{white-space:normal;word-break:break-word;text-align:left;font-size:.86rem;padding:3px 8px}
+#cbSakha .sk-chip .dk-badge-cnt{background:var(--c);color:#fff;font-size:1.12rem;font-weight:800;padding:5px 10px;border-radius:10px;letter-spacing:.2px;box-shadow:0 2px 4px rgba(0,0,0,.18);text-shadow:0 1px 1px rgba(0,0,0,.25)}
+#cbSakha .sk-chip .dk-badge-cnt.zero{background:#E2E8F0;color:#94A3B8;font-weight:600;font-size:.95rem;box-shadow:none;text-shadow:none}
+#cbSakha .sk-chip.active .dk-badge-cnt{background:#fff!important;color:var(--c)!important;text-shadow:none}
+#cbSakha .sk-chip.active .dk-badge-cnt.zero{background:rgba(255,255,255,.7)!important;color:#64748b!important}
+#cbSakha .sk-groups{margin-top:6px;display:flex;flex-direction:column;gap:3px;width:100%}
+.sk-g{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;align-items:start;font-size:.78rem;line-height:1.25;color:#1e293b}
+.sk-gn{color:#fff;border-radius:8px;min-width:1.45em;text-align:center;font-weight:800;padding:0 4px;font-size:.74rem}
+.sk-gt{overflow-wrap:anywhere}
+.sk-g b{font-weight:800;color:#0f172a}
+.sk-chip.active .sk-g,.sk-chip.active .sk-g b{color:#fff}
+.sk-chip.active .sk-gn{background:rgba(255,255,255,.28)!important}
 @media(max-width:1000px){.sk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.sk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sk-row{grid-template-columns:1fr}.sk-kong{padding:6px}}
 .zone-damnoen  { background: #eff6ff; border-color: #3b82f6; }
@@ -601,9 +612,8 @@ function buildSakhaCheckboxes(containerId) {
         <div class="dk-top"><input type="checkbox" value="${val}">${val}</div>
         <div class="dk-stats">
           <span class="dk-badge dk-badge-cnt"></span>
-          <span class="dk-badge dk-badge-rent"></span>
-          <span class="dk-badge dk-badge-debt"></span>
-        </div>`;
+        </div>
+        <div class="sk-groups"></div>`;
       chip.addEventListener('click', e => {
         e.preventDefault();
         const cb = chip.querySelector('input');
@@ -615,7 +625,7 @@ function buildSakhaCheckboxes(containerId) {
     });
     container.appendChild(row);
   });
-  refreshChipStats('cbSakha','สาขา','sakha');
+  refreshSakhaStats();
 }
 
 function getCheckedValues(containerId) {
@@ -661,9 +671,31 @@ function refreshChipStats(containerId, field, exclude) {
     if (debtEl) { setT(debtEl, `${em('⚠️')}หนี้ค้าง ${fmt(o.d)}`); debtEl.classList.toggle('zero', !(o.d>0)); }
   });
 }
+function refreshSakhaStats() {
+  if (DBG.noStats) return;
+  const agg = {};
+  getFilteredExcept('sakha').forEach(r => {
+    const a = agg[r['สาขา']] || (agg[r['สาขา']] = {c:0, g:{}});
+    a.c++; const g = r['การดำเนินการ'] || ''; a.g[g] = (a.g[g]||0) + 1;
+  });
+  document.querySelectorAll('#cbSakha .cb-chip').forEach(chip => {
+    const o = agg[chip.querySelector('input').value] || {c:0, g:{}};
+    const t = `👥 ${o.c.toLocaleString()} ราย`;
+    const cnt = chip.querySelector('.dk-badge-cnt');
+    if (cnt.textContent !== t) cnt.textContent = t;
+    cnt.classList.toggle('zero', o.c === 0);
+    const html = Object.keys(o.g).sort((a,b)=>{ if(!a) return 1; if(!b) return -1; return (parseInt(a)||99)-(parseInt(b)||99); }).map(k => {
+      const n = parseInt(k), col = k ? (DK_COLORS[n]||'#475569') : '#94A3B8';
+      const name = k ? k.replace(/^\s*\d+\s*[.\-)]?\s*/, '') : 'ไม่ระบุ';
+      return `<div class="sk-g"><span class="sk-gn" style="background:${col}">${k ? (n||'•') : '–'}</span><span class="sk-gt">${name}</span><b>${o.g[k]}</b></div>`;
+    }).join('');
+    const box = chip.querySelector('.sk-groups');
+    if (box.innerHTML !== html) box.innerHTML = html;
+  });
+}
 function refreshDamnoenkanStats() {
   refreshChipStats('cbDamnoenkan','การดำเนินการ','damnoenkan');
-  refreshChipStats('cbSakha','สาขา','sakha');
+  refreshSakhaStats();
 }
 
 let _applyT=null;
