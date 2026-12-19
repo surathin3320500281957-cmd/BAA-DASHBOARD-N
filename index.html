@@ -201,6 +201,32 @@ body.busy{cursor:progress}
 @media(max-width:600px){.sk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sk-row{grid-template-columns:1fr}.sk-kong{padding:6px}}
 .zone-damnoen  { background: #eff6ff; border-color: #3b82f6; }
 .zone-damnoen  .filter-zone-label { color: #1d4ed8; }
+
+/* ---- v2: กลุ่มดำเนินการพับได้ + กล่องสาขามีแถบ/ป้ายกลุ่ม ---- */
+.zone-damnoen{margin-bottom:10px}
+.filter-zone-label.zt{cursor:pointer;margin-bottom:0;padding:4px 0;min-height:36px;-webkit-tap-highlight-color:transparent;user-select:none}
+.zone-damnoen:not(.collapsed) .filter-zone-label.zt{margin-bottom:7px}
+.zchev{display:inline-block;width:1em;transition:transform .15s}
+.zone-damnoen:not(.collapsed) .zchev{transform:rotate(90deg)}
+.zhint{font-weight:500;font-size:.8rem;opacity:.75;text-transform:none;letter-spacing:0}
+.zone-damnoen:not(.collapsed) .zhint{display:none}
+.zbadge{margin-left:auto;background:#1d4ed8;color:#fff;border-radius:12px;padding:2px 12px;font-size:.85rem;font-weight:700;text-transform:none;letter-spacing:0}
+.zbadge:empty{display:none}
+.zone-damnoen.collapsed .cb-filter-row,.zone-damnoen.collapsed #cbDamnoenkan{display:none}
+.sk-chip{position:relative}
+.sk-bar{display:flex;width:100%;height:9px;border-radius:5px;overflow:hidden;background:#E5E7EB;margin-top:2px}
+.sk-bar i{display:block;height:100%}
+.sk-tags{display:flex;flex-wrap:wrap;gap:3px;width:100%;margin-top:2px}
+.sk-tag{display:inline-flex;align-items:center;gap:3px;background:#fff;color:#1F2937;border:1px solid #D1D5DB;border-left:5px solid var(--g,#475569);border-radius:6px;padding:0 6px 0 4px;font-size:.78rem;font-weight:700;line-height:1.5;white-space:nowrap}
+.sk-tag.sel{background:var(--g);color:#fff;border-color:var(--g);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--g)}
+.sk-tags.hs .sk-tag:not(.sel){opacity:.4}
+.sk-tag.none{--g:#9CA3AF}
+.sk-chip.active .sk-tag:not(.sel){border-color:#fff}
+#cbSakha:has(.sk-chip.active) .sk-chip:not(.active){opacity:.55}
+.sk-chip.active{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c);transform:translateY(-2px);font-weight:700}
+.sk-chip.active::after{content:"✓";position:absolute;top:4px;right:6px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--c);font-weight:800;font-size:.95rem;display:flex;align-items:center;justify-content:center}
+.sk-chip.active .dk-badge{font-weight:800}
+.rank-grid .section{content-visibility:auto;contain-intrinsic-size:auto 640px}
 </style>
 </head>
 <body>
@@ -279,13 +305,13 @@ body.busy{cursor:progress}
         <div class="filter-zone-label">🔔 การแจ้งเตือน</div>
         <div class="cb-filter-row" id="cbNotify"></div>
       </div>
+      <div class="filter-zone zone-damnoen collapsed" id="zoneDk">
+        <div class="filter-zone-label zt" id="zoneDkHd" role="button" tabindex="0"><span class="zchev">▸</span> 📋 กลุ่มดำเนินการ <span class="zhint">(แตะเพื่อกางออก)</span><span class="zbadge" id="zoneDkBadge"></span></div>
+        <div class="cb-filter-row" id="cbDamnoenkan"></div>
+      </div>
       <div class="filter-zone zone-sakha">
         <div class="filter-zone-label">🏢 สาขา (เลือกได้หลายสาขา)</div>
         <div id="cbSakha"></div>
-      </div>
-      <div class="filter-zone zone-damnoen" style="margin-bottom:10px">
-        <div class="filter-zone-label">📋 กลุ่มดำเนินการ</div>
-        <div class="cb-filter-row" id="cbDamnoenkan"></div>
       </div>
 
       <div class="filter-actions">
@@ -603,7 +629,8 @@ function buildSakhaCheckboxes(containerId) {
           <span class="dk-badge dk-badge-cnt"></span>
           <span class="dk-badge dk-badge-rent"></span>
           <span class="dk-badge dk-badge-debt"></span>
-        </div>`;
+        </div>
+        <div class="sk-bar"></div><div class="sk-tags"></div>`;
       chip.addEventListener('click', e => {
         e.preventDefault();
         const cb = chip.querySelector('input');
@@ -616,6 +643,7 @@ function buildSakhaCheckboxes(containerId) {
     container.appendChild(row);
   });
   refreshChipStats('cbSakha','สาขา','sakha');
+  refreshSakhaGroups();
 }
 
 function getCheckedValues(containerId) {
@@ -635,13 +663,14 @@ function getFilterSelections() {
 
 function getFilteredExcept(exclude) {
   const s = getFilterSelections();
+  const ex = k => exclude === k || (Array.isArray(exclude) && exclude.includes(k));
   return RAW_DATA.filter(r => {
     if (s.fay && r['ฝ่าย'] !== s.fay) return false;
     if (s.kong && r['กอง'] !== s.kong) return false;
-    if (exclude !== 'sakha' && s.sakhaVals.length && !s.sakhaVals.includes(r['สาขา'])) return false;
+    if (!ex('sakha') && s.sakhaVals.length && !s.sakhaVals.includes(r['สาขา'])) return false;
     if (s.proj && r['โครงการ'] !== s.proj) return false;
-    if (exclude !== 'notify' && s.notifyVals.length && !s.notifyVals.includes(r['การแจ้งเตือน'])) return false;
-    if (exclude !== 'damnoenkan' && s.damnoenkanVals.length && !s.damnoenkanVals.includes(r['การดำเนินการ'])) return false;
+    if (!ex('notify') && s.notifyVals.length && !s.notifyVals.includes(r['การแจ้งเตือน'])) return false;
+    if (!ex('damnoenkan') && s.damnoenkanVals.length && !s.damnoenkanVals.includes(r['การดำเนินการ'])) return false;
     return true;
   });
 }
@@ -661,9 +690,47 @@ function refreshChipStats(containerId, field, exclude) {
     if (debtEl) { setT(debtEl, `${em('⚠️')}หนี้ค้าง ${fmt(o.d)}`); debtEl.classList.toggle('zero', !(o.d>0)); }
   });
 }
+
+function dkNum(v){ const n=parseInt(v,10); return isNaN(n)?String(v).slice(0,3):String(n); }
+function refreshSakhaGroups() {
+  if (DBG.noStats) return;
+  const sel = new Set(getCheckedValues('cbDamnoenkan'));
+  const base = getFilteredExcept(['sakha','damnoenkan']);   // ไม่ตัดตามกลุ่ม/สาขาที่เลือก เพื่อให้เห็นการกระจายครบ
+  const m = {};
+  base.forEach(r => { const k=r['สาขา']; const g=r['การดำเนินการ']||''; const o=m[k]||(m[k]={}); o[g]=(o[g]||0)+1; });
+  document.querySelectorAll('#cbSakha .sk-chip').forEach(chip => {
+    const o = m[chip.querySelector('input').value] || {};
+    const keys = Object.keys(o).sort((a,b) => { if(a==='')return 1; if(b==='')return -1; const na=parseInt(a),nb=parseInt(b); return (isNaN(na)?99:na)-(isNaN(nb)?99:nb); });
+    const tot = keys.reduce((s,k)=>s+o[k],0) || 1;
+    const sig = keys.map(k=>k+'|'+o[k]+'|'+(sel.has(k)?1:0)).join(';');
+    if (chip._sig === sig) return; chip._sig = sig;
+    const bar = chip.querySelector('.sk-bar'), tags = chip.querySelector('.sk-tags');
+    bar.innerHTML = keys.map(k => `<i style="width:${(o[k]/tot*100).toFixed(2)}%;background:${k===''?'#9CA3AF':(DK_COLORS[parseInt(k)]||'#475569')}"></i>`).join('');
+    tags.className = 'sk-tags' + (sel.size ? ' hs' : '');
+    tags.innerHTML = keys.map(k => {
+      const c = k===''?'':(DK_COLORS[parseInt(k)]||'#475569');
+      return `<span class="sk-tag${k===''?' none':''}${sel.has(k)?' sel':''}" ${c?`style="--g:${c}"`:''} title="${k===''?'ยังไม่มีการดำเนินการ':k}">${k===''?'ไม่ระบุ':dkNum(k)}:${o[k].toLocaleString()}</span>`;
+    }).join('');
+  });
+}
+function dkZoneSync() {
+  const n = getCheckedValues('cbDamnoenkan').length;
+  const b = document.getElementById('zoneDkBadge'); if (b) b.textContent = n ? `เลือกอยู่ ${n} กลุ่ม` : '';
+}
+(function(){
+  document.addEventListener('DOMContentLoaded', () => {
+    const z = document.getElementById('zoneDk'), hd = document.getElementById('zoneDkHd');
+    if (!z || !hd) return;
+    const tog = () => { z.classList.toggle('collapsed'); hd.querySelector('.zchev').textContent = '▸'; };
+    hd.addEventListener('click', tog);
+    hd.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); tog(); } });
+  });
+})();
 function refreshDamnoenkanStats() {
   refreshChipStats('cbDamnoenkan','การดำเนินการ','damnoenkan');
   refreshChipStats('cbSakha','สาขา','sakha');
+  refreshSakhaGroups();
+  dkZoneSync();
 }
 
 let _applyT=null;
@@ -703,8 +770,7 @@ function filterDetail() {
     r['กิจกรรม'].toLowerCase().includes(q)
   );
   currentPage = 1;
-  renderDetailTable();
-  renderPagination();
+  lazyRun('det', renderDetailTable);
 }
 
 let _updGen = 0;
@@ -739,6 +805,29 @@ function _dbgShow(txt) {
   const btn = (k, label) => `<button onclick="DBG.${k}=!DBG.${k};refreshDamnoenkanStats();_dbgShow()" style="font:11px monospace;margin:2px 4px 0 0;padding:6px 8px;border-radius:6px;border:1px solid #9f9;background:${DBG[k]?'#9f9':'#000'};color:${DBG[k]?'#000':'#9f9'}">${label}: ${DBG[k]?'เปิด':'ปิด'}</button>`;
   el.innerHTML = '<div style="white-space:pre">' + DBG.text.replace(/</g,'&lt;') + '</div><div>ทดลองปิดส่วนต่าง ๆ แล้วกดชิปเทียบ:</div>' + btn('noEmoji','ตัดอีโมจิ') + btn('noStats','ไม่คำนวณเลขชิป') + btn('noTables','ไม่วาดตาราง');
 }
+// ---- แสดงตาราง 3 ตารางเฉพาะตอนเลื่อนใกล้ถึง (ลดงานวาดบน iPad/มือถือ) ----
+const LAZY={act:false,sum:false,det:false}, _near={act:false,sum:false,det:false};
+const _HAS_IO = typeof IntersectionObserver !== 'undefined';
+function lazyRun(key, fn){ if (_near[key] || !_HAS_IO) { LAZY[key]=false; fn(); } else LAZY[key]=true; }
+function ensureTables(){
+  if (LAZY.act) { LAZY.act=false; renderActionSummaryTable(); }
+  if (LAZY.sum) { LAZY.sum=false; renderSummaryTable(); }
+  if (LAZY.det) { LAZY.det=false; renderDetailTable(); }
+}
+function setupLazy(){
+  if (!_HAS_IO) return;
+  const map = {act:'actionSummaryTable', sum:'summaryTable', det:'detailTable'};
+  Object.entries(map).forEach(([k,id]) => {
+    const sec = document.getElementById(id).closest('.section');
+    new IntersectionObserver(es => es.forEach(e => {
+      _near[k] = e.isIntersecting;
+      if (e.isIntersecting && LAZY[k]) {
+        LAZY[k]=false;
+        if (k==='act') renderActionSummaryTable(); else if (k==='sum') renderSummaryTable(); else renderDetailTable();
+      }
+    }), {rootMargin:'600px 0px'}).observe(sec);
+  });
+}
 function updateAll() {
   // แบ่งงานเป็นขั้น ๆ ให้เบราว์เซอร์วาดหน้าจอคั่นระหว่างทาง (iPad/มือถือไม่ค้างรอบเดียวนาน ๆ)
   const gen = ++_updGen;
@@ -748,7 +837,7 @@ function updateAll() {
   document.getElementById('filterStatus').textContent = `แสดง ${filteredData.length.toLocaleString()} / ${RAW_DATA.length.toLocaleString()} รายการ`;
   const steps = [
     ['KPI+กราฟ', () => { updateKPIs(); updateCharts(); }],
-    ['ตารางสรุป', () => { if (!DBG.noTables) { renderActionSummaryTable(); renderSummaryTable(); } }],
+    ['ตารางสรุป', () => { if (!DBG.noTables) { lazyRun('act', renderActionSummaryTable); lazyRun('sum', renderSummaryTable); } }],
     ['ตารางรายละเอียด', () => { if (!DBG.noTables) filterDetail(); }],
   ];
   let i = 0;
@@ -1003,6 +1092,7 @@ function renderPagination() {
 }
 
 function exportActionSummaryExcel() {
+  ensureTables();
   const wb=XLSX.utils.book_new();
   const ws=XLSX.utils.table_to_sheet(document.getElementById('actionSummaryTable'));
   XLSX.utils.book_append_sheet(wb,ws,'สรุปกลุ่มดำเนินการ');
@@ -1010,6 +1100,7 @@ function exportActionSummaryExcel() {
 }
 
 function exportActionSummaryPDF(btn){
+  ensureTables();
   const orig = btn.innerHTML;
   btn.innerHTML = '⏳ กำลังสร้าง PDF...'; btn.disabled = true;
   try {
@@ -1051,6 +1142,7 @@ function exportActionSummaryPDF(btn){
 }
 
 function exportSummaryExcel() {
+  ensureTables();
   const wb=XLSX.utils.book_new();
   const ws=XLSX.utils.table_to_sheet(document.getElementById('summaryTable'));
   XLSX.utils.book_append_sheet(wb,ws,'สรุป');
@@ -1058,6 +1150,7 @@ function exportSummaryExcel() {
 }
 
 function exportSummaryPDF(btn){
+  ensureTables();
   const orig = btn.innerHTML;
   btn.innerHTML = '⏳ กำลังสร้าง PDF...'; btn.disabled = true;
   try {
@@ -1157,6 +1250,7 @@ decompressData().then(data => {
   filteredData = [...data];
   detailFiltered = [...data];
   initFilters();
+  setupLazy();
   updateAll();
   document.getElementById('loadingOverlay').style.display = 'none';
   document.getElementById('appContent').style.display = 'block';
